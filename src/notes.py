@@ -8,9 +8,9 @@ from .pitch import PitchTrack
 
 @dataclass
 class Note:
-    pitch: int  
-    start: float  
-    end: float  
+    pitch: int  # MIDI note number (60 = middle C)
+    start: float  # seconds
+    end: float  # seconds
     velocity: int = 100
 
     @property
@@ -20,12 +20,12 @@ class Note:
 
 @dataclass
 class SegmentSettings:
-    confidence_threshold: float = 0.5  
+    confidence_threshold: float = 0.6  
     silence_db: float = -35.0  
-    smoothing_frames: int = 7  
-    min_note_seconds: float = 0.08 
-    max_gap_seconds: float = 0.03  
-    rearticulation_db: float = 6.0
+    smoothing_frames: int = 9  
+    min_note_seconds: float = 0.08  
+    max_gap_seconds: float = 0.02  
+    rearticulation_db: float = 4.0 
 
 
 def hz_to_midi(frequency: np.ndarray) -> np.ndarray:
@@ -50,7 +50,7 @@ def estimate_tuning_offset(midi: np.ndarray) -> float:
     midi = midi[~np.isnan(midi)]
     if midi.size == 0:
         return 0.0
-    angle = 2 * np.pi * (midi - np.round(midi)) 
+    angle = 2 * np.pi * (midi - np.round(midi))
     return float(np.angle(np.mean(np.exp(1j * angle))) / (2 * np.pi))
 
 
@@ -78,7 +78,7 @@ def segment_notes(track: PitchTrack, settings: SegmentSettings | None = None) ->
         pitched = np.flatnonzero(~np.isnan(midi[first : last + 1]))
         if pitched.size == 0:
             continue
-        first, last = first + pitched[0], first + pitched[-1]
+        first, last = first + pitched[0], first + pitched[-1]  # trim unvoiced edges
         region = midi[first : last + 1]
         semitones = np.round(_fill_forward(region)).astype(int)
         for run_start, run_end, pitch in _stable_runs(semitones, min_frames):
@@ -109,7 +109,7 @@ def _split_at_dips(
         start = first
         for i in range(first + window, last - window + 1):
             if loud[i] > loud[i - 1] or loud[i] > loud[i + 1]:
-                continue 
+                continue  # not a local minimum
             before = loud[i - window : i].max()
             after = loud[i + 1 : i + 1 + window].max()
             if min(before, after) - loud[i] >= depth_db and i - start >= window:
@@ -157,4 +157,5 @@ def _merge_equal_neighbours(runs: list[list[int]]) -> list[list[int]]:
 
 
 def _velocity(loudness_db: float) -> int:
+    """Map average loudness (-40..0 dB) onto MIDI velocity 40..120."""
     return int(np.clip(np.interp(loudness_db, [-40, 0], [40, 120]), 1, 127))

@@ -12,6 +12,47 @@ I'm building an app that listens to my hummed or whistled melodies and turns the
 - **NumPy**: smooths the pitch curve and splits it into individual notes
 - **pretty_midi**: writes the quantized notes out as a MIDI file
 
+## Setup
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Usage
+Record a hum as a WAV file (phone voice memos work once exported to WAV), then:
+
+```bash
+python scripts/transcribe.py samples/my_hum.wav                 # -> output/my_hum.mid
+python scripts/transcribe.py samples/my_hum.wav --bpm 90        # force the tempo
+python scripts/transcribe.py samples/my_hum.wav --grid 2        # snap to 8ths instead of 16ths
+python scripts/transcribe.py samples/my_hum.wav --snap-key      # pull stray notes into the key
+python scripts/transcribe.py samples/my_hum.wav --model full    # slower on CPU, slightly more accurate
+python scripts/plot_pitch.py samples/my_hum.wav                 # see the raw pitch curve
+```
+
+Recording tips: hum on "mm" or "da" with a clear restart between repeated notes, keep the mic close, and leave a moment of silence at the start.
+
+## Tuning it to your voice
+List a few recordings and the notes you meant in `samples/melodies.txt`:
+
+```
+twinkle.wav | C4 C4 G4 G4 A4 A4 G4
+scale.wav   | C4 D4 E4 F4 G4 A4 B4 C5
+```
+
+Then score them, and search for thresholds that suit your voice:
+
+```bash
+python scripts/evaluate.py --list samples/melodies.txt --sweep
+```
+
+## Tests
+```bash
+python -m pytest tests
+```
+The tests use synthetic hums (`tests/synth.py`) with scoops, vibrato, detuning, timing wobble and noise, so they run without a microphone.
+
 ## Eisenhower Matrix
 
 |                   | **Urgent** | **Not Urgent** |

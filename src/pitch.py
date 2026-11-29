@@ -16,9 +16,9 @@ FMAX = 1975.0
 class PitchTrack:
 
     times: np.ndarray 
-    frequency: np.ndarray  
-    confidence: np.ndarray 
-    loudness_db: np.ndarray 
+    frequency: np.ndarray 
+    confidence: np.ndarray  
+    loudness_db: np.ndarray  
     hop_seconds: float
 
 
@@ -26,7 +26,7 @@ def track_pitch(
     audio: np.ndarray,
     sr: int = SAMPLE_RATE,
     hop_seconds: float = HOP_SECONDS,
-    model: str = "full",
+    model: str = "tiny",
     device: str | None = None,
 ) -> PitchTrack:
     if device is None:

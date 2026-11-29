@@ -17,7 +17,7 @@ from hum_to_midi.pitch import track_pitch
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("input", type=Path, help="WAV file of a hummed melody")
-    parser.add_argument("--model", default="full", choices=["full", "tiny"])
+    parser.add_argument("--model", default="tiny", choices=["tiny", "full"])
     parser.add_argument("-o", "--output", type=Path, help="where to save the PNG")
     args = parser.parse_args()
 
