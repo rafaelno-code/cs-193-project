@@ -6,20 +6,28 @@ import pretty_midi
 from .notes import Note
 
 
+# Result of comparing detected notes against the intended melody
 @dataclass
 class Score:
-    expected: int 
+    # Number of notes you meant to hum
+    expected: int
+    # Number of notes the pipeline found
     detected: int
-    correct: int 
-    wrong_pitch: int  
-    missed: int 
-    extra: int 
+    # Matched notes with the right pitch
+    correct: int
+    # Matched notes with the wrong pitch
+    wrong_pitch: int
+    # Intended notes that weren't found
+    missed: int
+    # Detected notes that weren't intended
+    extra: int
 
+    # Correct notes divided by the larger of expected/detected, so extra notes also lower it
     @property
     def accuracy(self) -> float:
-        """Correct notes over the larger of expected/detected, so extras also cost."""
         return self.correct / max(self.expected, self.detected, 1)
 
+    # One-line summary, e.g. "93% (13/14 correct, ...)"
     def __str__(self) -> str:
         return (
             f"{self.accuracy:.0%} ({self.correct}/{self.expected} correct, "
@@ -27,15 +35,16 @@ class Score:
         )
 
 
+# Turn a string like "C4 C#4 Eb4" into MIDI note numbers
 def parse_melody(text: str) -> list[int]:
-    """'C4 C4 G4 G4' -> [60, 60, 67, 67]. Accepts sharps (C#4) and flats (Eb4)."""
     return [pretty_midi.note_name_to_number(name) for name in text.split()]
 
 
+# Line up detected and expected pitches with edit distance, then count matches and errors
 def score_pitches(detected: list[Note], expected: list[int]) -> Score:
-    """Align the two pitch sequences (edit distance) and count what matched."""
     got = [n.pitch for n in detected]
     n, m = len(expected), len(got)
+    # cost[i, j] = fewest edits to turn the first i expected notes into the first j detected
     cost = np.zeros((n + 1, m + 1), dtype=int)
     cost[:, 0] = np.arange(n + 1)
     cost[0, :] = np.arange(m + 1)
@@ -44,6 +53,7 @@ def score_pitches(detected: list[Note], expected: list[int]) -> Score:
             sub = cost[i - 1, j - 1] + (expected[i - 1] != got[j - 1])
             cost[i, j] = min(sub, cost[i - 1, j] + 1, cost[i, j - 1] + 1)
 
+    # Walk back through the table to count each kind of match or error
     correct = wrong = missed = extra = 0
     i, j = n, m
     while i > 0 or j > 0:

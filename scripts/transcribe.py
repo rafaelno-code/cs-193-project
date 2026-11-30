@@ -1,7 +1,14 @@
+"""Transcribe a hummed melody to MIDI.
+
+    python scripts/transcribe.py samples/my_hum.wav -o output/my_hum.mid
+    python scripts/transcribe.py samples/my_hum.wav --bpm 90 --grid 2 --snap-key
+"""
+
 import argparse
 import sys
 from pathlib import Path
 
+# Make the hum_to_midi package in src/ importable
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import pretty_midi
@@ -10,6 +17,7 @@ from hum_to_midi.export import notes_to_midi
 from hum_to_midi.pipeline import transcribe
 
 
+# Parse arguments, transcribe the recording, print the notes and write the MIDI file
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("input", type=Path, help="WAV file of a hummed melody")
@@ -32,6 +40,7 @@ def main() -> None:
     if not result.notes:
         sys.exit("No notes detected. Try a louder or cleaner recording.")
 
+    # Length of one beat in seconds, used to print positions in beats
     beat = 60.0 / result.bpm
     print(f"tempo {result.bpm:.1f} BPM, key {result.key}")
     print(f"{'note':>5}  {'beat':>6}  {'beats':>5}  {'vel':>3}")
@@ -39,6 +48,7 @@ def main() -> None:
         name = pretty_midi.note_number_to_name(n.pitch)
         print(f"{name:>5}  {n.start / beat:6.2f}  {n.duration / beat:5.2f}  {n.velocity:3d}")
 
+    # Use the -o path if given, otherwise output/<input name>.mid
     out = args.output or Path("output") / f"{args.input.stem}.mid"
     notes_to_midi(result.notes, out, bpm=result.bpm)
     print(f"{len(result.notes)} notes -> {out}")

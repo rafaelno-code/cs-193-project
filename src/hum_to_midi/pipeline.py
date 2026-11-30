@@ -7,6 +7,7 @@ from .pitch import track_pitch
 from .quantize import Key, detect_key, estimate_tempo, quantize_timing, snap_to_key
 
 
+# Final result: the cleaned-up notes plus the detected tempo and key
 @dataclass
 class Transcription:
     notes: list[Note]
@@ -14,10 +15,11 @@ class Transcription:
     key: Key
 
 
+# Run the full pipeline on an audio file: load, detect pitch, find notes, quantize
 def transcribe(
     path: str | Path,
     settings: SegmentSettings | None = None,
-    model: str = "full",
+    model: str = "tiny",
     bpm: float | None = None,
     steps_per_beat: int = 4,
     quantize: bool = True,
@@ -28,6 +30,7 @@ def transcribe(
     notes = segment_notes(track, settings)
 
     key = detect_key(notes)
+    # Use the given tempo if there is one, otherwise detect it
     tempo = bpm or estimate_tempo(notes, track.hop_seconds)
     if snap_key:
         notes = snap_to_key(notes, key)

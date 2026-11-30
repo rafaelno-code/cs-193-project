@@ -3,14 +3,17 @@ from pathlib import Path
 
 import numpy as np
 
+# Repo root, used to make src/ and tests/ importable
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 
-from hum_to_midi.pitch import PitchTrack 
+from hum_to_midi.pitch import PitchTrack  # noqa: E402
 
+# Frame length in seconds for fake pitch tracks
 HOP = 0.01
 
 
+# Build a fake PitchTrack from (MIDI pitch or None for silence, seconds) pairs, without running CREPE
 def make_track(segments: list[tuple[float | None, float]], loud_db: float = -6.0) -> PitchTrack:
     freq, conf, loud = [], [], []
     for midi, seconds in segments:

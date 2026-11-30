@@ -1,5 +1,3 @@
-"""End-to-end: synthetic hum -> CREPE -> notes -> quantize -> MIDI file."""
-
 import pretty_midi
 import pytest
 import soundfile as sf
@@ -10,6 +8,7 @@ from hum_to_midi.pipeline import transcribe
 from synth import SR, TWINKLE, synth_hum
 
 
+# Synthesize "Twinkle Twinkle" at 100 BPM and transcribe it once for all tests in this file
 @pytest.fixture(scope="module")
 def twinkle(tmp_path_factory):
     path = tmp_path_factory.mktemp("audio") / "twinkle.wav"
@@ -17,18 +16,21 @@ def twinkle(tmp_path_factory):
     return path, transcribe(path, model="tiny")
 
 
+# Every note of the melody is detected with the right pitch
 def test_gets_every_note_right(twinkle):
     _, result = twinkle
     score = score_pitches(result.notes, [p for p, _ in TWINKLE])
     assert score.accuracy == 1.0, str(score)
 
 
+# Tempo is within 3% of 100 BPM and the key is C major
 def test_finds_tempo_and_key(twinkle):
     _, result = twinkle
     assert result.bpm == pytest.approx(100, rel=0.03)
     assert str(result.key) == "C major"
 
 
+# Each quantized note starts on the beat it was meant to
 def test_notes_land_on_the_intended_beats(twinkle):
     _, result = twinkle
     beat = 60 / result.bpm
@@ -39,6 +41,7 @@ def test_notes_land_on_the_intended_beats(twinkle):
     assert [round(n.start / beat * 4) / 4 for n in result.notes] == intended
 
 
+# The written MIDI file can be read back with the same notes and tempo
 def test_writes_a_readable_midi_file(twinkle, tmp_path):
     _, result = twinkle
     out = notes_to_midi(result.notes, tmp_path / "twinkle.mid", bpm=result.bpm)
@@ -47,10 +50,12 @@ def test_writes_a_readable_midi_file(twinkle, tmp_path):
     assert midi.get_tempo_changes()[1][0] == pytest.approx(result.bpm)
 
 
+# Note names, including sharps and flats, convert to MIDI numbers
 def test_parse_melody():
     assert parse_melody("C4 C#4 Eb4 A4") == [60, 61, 63, 69]
 
 
+# Scoring counts a wrong pitch and a missed note correctly
 def test_score_counts_missed_and_extra_notes():
     from hum_to_midi.notes import Note
 
