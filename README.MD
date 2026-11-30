@@ -61,3 +61,7 @@ The tests use synthetic hums (`tests/synth.py`) with scoops, vibrato, detuning, 
 | **Not Important** | **Do quickly / keep minimal**<br>• Set up virtual environment and dependencies<br>• Record a handful of sample hums to test with<br>• Basic repo setup (.gitignore, folders) | **Drop for now**<br>• Live mic recording<br>• Web or desktop UI<br>• In-app MIDI playback<br>• Comparing against basic-pitch<br>• Docker and deployment |
 
 **Focus:** finish the top-left quadrant first. A rough WAV-to-MIDI result beats a polished setup with no output.
+
+## Video Link:
+
+[Rafa's Demo Vid](https://drive.google.com/file/d/1ltT4fddmSxqUhfeIF1lgd7oSO8U3JGHp/view?usp=drive_link)
